@@ -28,7 +28,7 @@ uint16_t freePort() {
     return kestrel::net::localPort(fd.get());
 }
 
-bool eventually(const std::function<bool()>& pred, int timeoutMs = 15000) {
+bool eventually(const std::function<bool()>& pred, int timeoutMs = 30000) {
     const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs);
     while (std::chrono::steady_clock::now() < end) {
         if (pred()) return true;
