@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [release, asan-ubsan, tsan]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate sample problems
+        run: python3 scripts/make_sample_problems.py
+      - name: Configure
+        run: |
+          case "${{ matrix.build }}" in
+            release)    FLAGS="" ; TYPE=Release ;;
+            asan-ubsan) FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all" ; TYPE=Debug ;;
+            tsan)       FLAGS="-fsanitize=thread -O1" ; TYPE=Debug ;;
+          esac
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=$TYPE -DCMAKE_CXX_FLAGS="$FLAGS"
+      - name: Build
+        run: cmake --build build -j
+      # Ubuntu 24.04 restricts unprivileged user namespaces (AppArmor), so the tests run as root,
+      # which is also how a production judge runs (dedicated sandbox uid per worker).
+      - name: Test
+        run: sudo ./build/gavel_tests
